@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import delete_button %}
+{% block title %}{{ course.code }} · Class list{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<div class="row g-4">
+  <div class="col-xl-{{ 8 if access.is_admin else 12 }}">
+    <div class="card table-card">
+      <div class="card-header">Class list · {{ students | length }} of {{ course.capacity }}</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>#</th><th>Student</th><th>ID number</th><th>Enrolled</th>{% if access.is_admin %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for s in students %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td><div class="fw-semibold">{{ s.name }}</div><div class="small text-muted">{{ s.email }}</div></td>
+                <td>{{ s.id_number or '—' }}</td>
+                <td class="small">{{ s.enrolled_at | date }}</td>
+                {% if access.is_admin %}
+                  <td class="text-end">{{ delete_button(url_for('courses.remove_student', course_id=course.id, student_id=s.id), 'Remove this student from the course?') }}</td>
+                {% endif %}
+              </tr>
+            {% else %}
+              <tr><td colspan="5"><div class="empty-state"><span class="empty-icon"><i class="bi bi-people"></i></span><div class="empty-title">No students enrolled yet.</div></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% if access.is_admin %}
+    <div class="col-xl-4">
+      <div class="card card-body">
+        <h2 class="h6">Add a student</h2>
+        <form method="GET" class="input-group input-group-sm mb-3">
+          <input class="form-control" name="q" value="{{ q }}" placeholder="Search students">
+          <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+        </form>
+        <form method="POST" action="{{ url_for('courses.add_student', course_id=course.id) }}">
+          <select class="form-select mb-2" name="student_id" required>
+            <option value="">Choose a student…</option>
+            {% for c in candidates %}<option value="{{ c.id }}">{{ c.name }} ({{ c.email }})</option>{% endfor %}
+          </select>
+          <button class="btn btn-primary w-100"><i class="bi bi-person-plus me-1"></i>Add to class</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

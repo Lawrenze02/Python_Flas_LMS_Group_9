@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import empty_state %}
+{% block title %}{{ course.code }}{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    {% if not access.can_view %}
+      {# Not enrolled yet: big Enroll box #}
+      <div class="card card-body text-center py-5 mb-4">
+        {% if current_user.role == 'student' %}
+          {% if course.status != 'active' %}
+            {{ empty_state('archive', 'Enrollment closed', 'This course is not open for enrollment.') }}
+          {% elif course.student_count >= course.capacity %}
+            {{ empty_state('x-circle', 'This course is full', 'All ' ~ course.capacity ~ ' slots are taken.') }}
+          {% else %}
+            <span class="icon-circle mb-3"><i class="bi bi-door-open"></i></span>
+            <h2 class="h5">Join {{ course.code }}</h2>
+            <p class="text-muted mb-3">Enroll to see the materials, assignments, quizzes and discussions.<br>{{ course.capacity - course.student_count }} slot(s) left.</p>
+            <form action="{{ url_for('courses.enroll', course_id=course.id) }}" method="POST">
+              <button class="btn btn-primary btn-lg px-4"><i class="bi bi-plus-circle me-1"></i>Enroll in {{ course.code }}</button>
+            </form>
+          {% endif %}
+        {% else %}
+          {{ empty_state('lock', 'Members only', 'Only the course instructor and enrolled students can see the course content.') }}
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="row g-3 mb-4">
+        {% set links = [
+            ('materials.index', 'Materials', counts.materials, 'bi-folder2-open', 'soft-indigo'),
+            ('assignments.index', 'Assignments', counts.assignments, 'bi-clipboard-check', 'soft-amber'),
+            ('quizzes.index', 'Quizzes', counts.quizzes, 'bi-patch-question', 'soft-sky'),
+            ('discussions.index', 'Discussions', counts.discussions, 'bi-chat-dots', 'soft-green'),
+        ] %}
+        {% for endpoint, label, value, icon, color in links %}
+          <div class="col-6 col-md-3">
+            <a href="{{ url_for(endpoint, course_id=course.id) }}" class="text-reset">
+              <div class="card stat-card"><span class="stat-icon {{ color }}"><i class="bi {{ icon }}"></i></span>
+                <div><div class="stat-value">{{ value }}</div><div class="stat-label">{{ label }}</div></div></div>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="card card-body mb-4">
+      <h2 class="h6 fw-bold"><i class="bi bi-info-circle me-1 text-primary"></i>About this course</h2>
+      <p class="prewrap mb-0 text-secondary">{{ course.description or 'No description yet.' }}</p>
+    </div>
+
+    {% if access.can_view %}
+      <div class="card">
+        <div class="card-header d-flex justify-content-between">Course announcements
+          {% if access.can_manage %}<a href="{{ url_for('announcements.create', course=course.id) }}" class="small"><i class="bi bi-plus-lg"></i> Post</a>{% endif %}
+        </div>
+        {% include 'partials/announcement_list.html' %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card card-body mb-4">
+      <h2 class="h6 fw-bold mb-3">Course details</h2>
+      <ul class="list-unstyled small mb-0 d-grid gap-2">
+        <li class="d-flex justify-content-between gap-2"><span class="text-muted">Instructor</span><span class="fw-medium text-end">{{ course.instructor_name or 'Not assigned' }}</span></li>
+        <li class="d-flex justify-content-between gap-2"><span class="text-muted">Schedule</span><span class="fw-medium text-end">{{ course.schedule or '—' }}</span></li>
+        <li class="d-flex justify-content-between gap-2"><span class="text-muted">Units</span><span class="fw-medium">{{ course.units }}</span></li>
+        <li class="d-flex justify-content-between gap-2"><span class="text-muted">Status</span><span class="fw-medium text-capitalize">{{ course.status }}</span></li>
+        <li>
+          <div class="d-flex justify-content-between"><span class="text-muted">Enrolled</span><span class="fw-medium">{{ course.student_count }} of {{ course.capacity }}</span></div>
+          <div class="progress progress-sm mt-1"><div class="progress-bar" style="width: {{ [course.student_count / course.capacity * 100, 100] | min }}%"></div></div>
+        </li>
+      </ul>
+    </div>
+    {% if access.can_view %}
+      <div class="card">
+        <div class="card-header">{{ 'Students' if access.can_manage else 'Classmates' }} ({{ students | length }})</div>
+        {% for s in students[:12] %}
+          <div class="list-item d-flex align-items-center gap-2 py-2"><span class="avatar avatar-sm avatar-c{{ s.id % 6 }}">{{ s.name[:1] }}</span><span class="small fw-medium">{{ s.name }}</span></div>
+        {% else %}
+          {{ empty_state('people', 'No students yet') }}
+        {% endfor %}
+        {% if students | length > 12 %}<div class="card-footer small text-muted">and {{ students | length - 12 }} more</div>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

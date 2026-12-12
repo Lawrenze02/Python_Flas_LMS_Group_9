@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% macro error_box() %}
+  <div class="text-center py-5 mx-auto" style="max-width: 460px">
+    <span class="icon-circle icon-circle-lg mb-3 {{ 'icon-circle-danger' if code == 403 }}">
+      <i class="bi bi-{{ 'shield-lock' if code == 403 else ('file-earmark-x' if code == 413 else 'signpost-split') }}"></i>
+    </span>
+    <div class="display-5 text-ink mb-1">{{ code }}</div>
+    <h1 class="h4 mb-2">{{ title }}</h1>
+    <p class="text-muted mb-4">{{ message }}</p>
+    {% if current_user %}
+      <a href="javascript:history.back()" class="btn btn-light me-1"><i class="bi bi-arrow-left me-1"></i>Go back</a>
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary"><i class="bi bi-house me-1"></i>Dashboard</a>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Go to login</a>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% block content %}{{ error_box() }}{% endblock %}
+{% block auth_content %}<main class="auth-panel" style="min-height: 100vh">{{ error_box() }}</main>{% endblock %}

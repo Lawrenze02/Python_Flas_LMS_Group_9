@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import delete_button %}
+{% block title %}{{ topic.title }}{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<div style="max-width: 860px">
+  <a href="{{ url_for('discussions.index', course_id=course.id) }}" class="small"><i class="bi bi-arrow-left"></i> All topics</a>
+
+  <div class="card card-body mt-2 mb-4">
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+      <div class="d-flex gap-2">
+        <span class="avatar avatar-c{{ topic.author_id % 6 }}">{{ topic.author_name[:1] }}</span>
+        <div>
+          <h2 class="h5 mb-0">{% if topic.locked %}<i class="bi bi-lock-fill text-muted me-1"></i>{% endif %}{{ topic.title }}</h2>
+          <div class="small text-muted">{{ topic.author_name }} ({{ topic.author_role }}) · {{ topic.created_at | datetime }}</div>
+        </div>
+      </div>
+      <div class="d-flex gap-1 align-items-start">
+        {% if access.can_manage %}
+          <form method="POST" action="{{ url_for('discussions.toggle_lock', course_id=course.id, topic_id=topic.id) }}">
+            <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-{{ 'unlock' if topic.locked else 'lock' }}"></i> {{ 'Unlock' if topic.locked else 'Lock' }}</button>
+          </form>
+        {% endif %}
+        {% if access.can_manage or topic.author_id == current_user.id %}
+          {{ delete_button(url_for('discussions.delete', course_id=course.id, topic_id=topic.id), 'Delete this topic and all replies?') }}
+        {% endif %}
+      </div>
+    </div>
+    <div class="prewrap mt-3">{{ topic.body }}</div>
+  </div>
+
+  <h3 class="h6 mb-3" id="replies">{{ replies | length }} repl{{ 'y' if replies | length == 1 else 'ies' }}</h3>
+  {% for r in replies %}
+    <div class="card card-body mb-2">
+      <div class="d-flex justify-content-between gap-2">
+        <div class="d-flex gap-2">
+          <span class="avatar avatar-sm avatar-c{{ r.author_id % 6 }}">{{ r.author_name[:1] }}</span>
+          <div>
+            <div class="small"><strong>{{ r.author_name }}</strong>{% if r.author_role != 'student' %} <span class="badge badge-soft-primary">{{ r.author_role }}</span>{% endif %} <span class="text-muted">· {{ r.created_at | datetime }}</span></div>
+            <div class="prewrap">{{ r.body }}</div>
+          </div>
+        </div>
+        {% if access.can_manage or r.author_id == current_user.id %}
+          <div>{{ delete_button(url_for('discussions.delete_reply', course_id=course.id, topic_id=topic.id, reply_id=r.id), 'Delete this reply?') }}</div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+
+  {% if topic.locked and not access.can_manage %}
+    <div class="alert alert-secondary mt-3"><i class="bi bi-lock me-1"></i>This topic is locked. No new replies.</div>
+  {% else %}
+    <form method="POST" action="{{ url_for('discussions.reply', course_id=course.id, topic_id=topic.id) }}" class="card card-body mt-3">
+      <label class="form-label" for="body">Write a reply</label>
+      <textarea class="form-control mb-2" id="body" name="body" rows="3" required></textarea>
+      <div><button class="btn btn-primary"><i class="bi bi-reply me-1"></i>Reply</button></div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

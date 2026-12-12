@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.code }} · Attendance{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<form method="POST" class="card card-body" style="max-width: 900px">
+  <h2 class="h5 mb-3">{{ 'Edit attendance' if meeting else 'Take attendance' }}</h2>
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <label class="form-label required" for="class_date">Date</label>
+      <input type="date" class="form-control" id="class_date" name="class_date" value="{{ class_date }}" required>
+    </div>
+    <div class="col-md-8">
+      <label class="form-label" for="topic">Topic</label>
+      <input class="form-control" id="topic" name="topic" value="{{ topic }}" maxlength="150">
+    </div>
+  </div>
+
+  {% if students %}
+    <div class="d-flex flex-wrap gap-2 mb-2 small">
+      Mark everyone as:
+      {% for status in all_statuses %}
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 text-capitalize" onclick="markAll('{{ status }}')">{{ status }}</button>
+      {% endfor %}
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle attendance-table">
+        <thead><tr><th>Student</th>{% for status in all_statuses %}<th class="text-center text-capitalize">{{ status }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for s in students %}
+            <tr>
+              <td>{{ s.name }}<div class="small text-muted">{{ s.id_number or '' }}</div></td>
+              {% for status in all_statuses %}
+                <td class="text-center">
+                  <input type="radio" class="form-check-input" name="status_{{ s.id }}" value="{{ status }}" {{ 'checked' if statuses[s.id] == status }} aria-label="{{ s.name }} {{ status }}">
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon"><i class="bi bi-people"></i></span><div class="empty-title">No students enrolled in this course.</div></div>
+  {% endif %}
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save attendance</button>
+    <a href="{{ url_for('attendance.index', course_id=course.id) }}" class="btn btn-light">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // "Mark everyone as ..." buttons: checks that radio button for every student
+  function markAll(status) {
+    const radios = document.querySelectorAll('input[type=radio][value=' + status + ']');
+    radios.forEach(function (radio) { radio.checked = true; });
+  }
+</script>
+{% endblock %}

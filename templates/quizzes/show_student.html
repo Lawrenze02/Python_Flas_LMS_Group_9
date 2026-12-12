@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}{{ quiz.title }}{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<div class="card card-body mb-4" style="max-width: 820px">
+  <h2 class="h4 mb-1">{{ quiz.title }}</h2>
+  <div class="small text-muted">
+    {{ questions | length }} question(s) · {{ total_points }} points
+    · {{ quiz.time_limit ~ ' min' if quiz.time_limit else 'no time limit' }}
+    · {{ 'closes ' ~ (quiz.due_date | datetime) if quiz.due_date else 'no closing date' }}
+  </div>
+  {% if quiz.description %}<p class="prewrap mt-2 mb-0">{{ quiz.description }}</p>{% endif %}
+
+  <div class="mt-3">
+    {% if attempt %}
+      {% if quiz.results_released %}
+        <div class="alert alert-success mb-0">
+          Your score: <strong class="fs-5">{{ attempt.score | number }} / {{ attempt.total_points | number }}</strong>
+          ({{ (attempt.score / attempt.total_points * 100) | round | int if attempt.total_points else 0 }}%)
+        </div>
+      {% else %}
+        <div class="alert alert-info mb-0"><i class="bi bi-hourglass-split me-1"></i>Submitted on {{ attempt.submitted_at | datetime }}. Results are not released yet.</div>
+      {% endif %}
+    {% elif quiz.is_open %}
+      <a href="{{ url_for('quizzes.take', course_id=course.id, quiz_id=quiz.id) }}" class="btn btn-primary"><i class="bi bi-play-fill me-1"></i>Start quiz</a>
+      <div class="form-text">You can only take this quiz once.</div>
+    {% else %}
+      <div class="alert alert-secondary mb-0">This quiz is closed.</div>
+    {% endif %}
+  </div>
+</div>
+
+{# Answer review: only after the results are released #}
+{% if attempt and quiz.results_released %}
+  <h3 class="h6 mb-3">Review your answers</h3>
+  {% for q in questions %}
+    {% set mine = my_answers.get(q.id) %}
+    <div class="card card-body question-card mb-3" style="max-width: 820px">
+      <div class="d-flex justify-content-between">
+        <div class="q-head"><span class="q-number">{{ loop.index }}</span><span class="q-text">{{ q.question }}</span></div>
+        {% if mine == q.correct_option %}<span class="badge badge-soft-success">+{{ q.points }}</span>{% else %}<span class="badge badge-soft-danger">0</span>{% endif %}
+      </div>
+      <ul class="list-unstyled small mt-2 mb-0 q-options">
+        {% for letter, text in q.options %}
+          <li class="{{ 'text-success fw-semibold' if letter == q.correct_option else ('text-danger' if letter == mine) }}">
+            {{ letter }}. {{ text }}
+            {% if letter == mine %}<em>(your answer)</em>{% endif %}
+            {% if letter == q.correct_option %}<i class="bi bi-check-circle-fill"></i>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if not mine %}<div class="small text-danger mt-1">No answer</div>{% endif %}
+    </div>
+  {% endfor %}
+{% endif %}
+{% endblock %}

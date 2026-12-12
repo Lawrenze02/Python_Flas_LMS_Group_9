@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import pagination, course_card, empty_state %}
+{% block title %}Courses{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ 'Browse courses' if filters.view == 'available' else ('My courses' if filters.view in ['enrolled', 'teaching'] else 'All courses') }}</h1>
+    <p class="text-muted mb-0">{{ total }} course{{ '' if total == 1 else 's' }} found</p>
+  </div>
+  {% if current_user.role in ['admin', 'instructor'] %}
+    <a href="{{ url_for('courses.create') }}" class="btn btn-primary"><i class="bi bi-journal-plus me-1"></i>New course</a>
+  {% endif %}
+</div>
+
+{# Tabs: which courses to show #}
+{% if current_user.role == 'admin' %}{% set views = [('all', 'All courses', 'grid')] %}
+{% elif current_user.role == 'instructor' %}{% set views = [('teaching', 'Teaching', 'person-workspace'), ('all', 'All courses', 'grid')] %}
+{% else %}{% set views = [('enrolled', 'My courses', 'bookmark-check'), ('available', 'Available to join', 'compass')] %}{% endif %}
+{% if views | length > 1 %}
+  <ul class="nav nav-pills mb-3">
+    {% for value, label, icon in views %}
+      <li class="nav-item"><a class="nav-link {{ 'active' if filters.view == value }}" href="{{ url_for('courses.index', view=value) }}"><i class="bi bi-{{ icon }} me-1"></i>{{ label }}</a></li>
+    {% endfor %}
+  </ul>
+{% endif %}
+
+<form class="filter-bar" method="GET">
+  <input type="hidden" name="view" value="{{ filters.view }}">
+  <div class="row g-2">
+    <div class="col-md">
+      <div class="search-input"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ filters.q }}" placeholder="Search by code, title or description" aria-label="Search courses"></div>
+    </div>
+    {% if current_user.role != 'student' %}
+      <div class="col-6 col-md-auto">
+        <select name="status" class="form-select" data-autosubmit aria-label="Status">
+          <option value="">Any status</option>
+          <option value="active" {{ 'selected' if filters.status == 'active' }}>Active</option>
+          <option value="archived" {{ 'selected' if filters.status == 'archived' }}>Archived</option>
+        </select>
+      </div>
+    {% endif %}
+    <div class="col-6 col-md-auto">
+      <select name="sort" class="form-select" data-autosubmit aria-label="Sort">
+        <option value="code" {{ 'selected' if filters.sort == 'code' }}>Sort: Code</option>
+        <option value="title" {{ 'selected' if filters.sort == 'title' }}>Sort: Title</option>
+        <option value="newest" {{ 'selected' if filters.sort == 'newest' }}>Sort: Newest</option>
+      </select>
+    </div>
+    <div class="col-md-auto d-flex gap-2">
+      <button class="btn btn-primary flex-fill">Search</button>
+      {% if filters.q or filters.status %}<a href="{{ url_for('courses.index', view=filters.view) }}" class="btn btn-light" title="Clear filters"><i class="bi bi-x-lg"></i></a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for c in courses %}
+    <div class="col-md-6 col-xl-4">{{ course_card(c) }}</div>
+  {% else %}
+    <div class="col-12">
+      <div class="card">
+        {% if filters.q %}
+          {{ empty_state('search', 'No courses match "' ~ filters.q ~ '"', 'Try a different search word.') }}
+        {% elif filters.view == 'enrolled' %}
+          {{ empty_state('journal', 'You are not enrolled in any course yet', 'Browse the available courses and enroll.', url_for('courses.index', view='available'), 'Browse courses') }}
+        {% else %}
+          {{ empty_state('journal', 'No courses found') }}
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+{{ pagination('courses.index', page, pages, filters) }}
+{% endblock %}

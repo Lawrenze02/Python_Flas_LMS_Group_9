@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import delete_button %}
+{% block title %}Announcements{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Announcements</h1><p class="text-muted mb-0">General news and updates from your courses.</p></div>
+  {% if current_user.role in ['admin', 'instructor'] %}
+    <a href="{{ url_for('announcements.create') }}" class="btn btn-primary"><i class="bi bi-megaphone me-1"></i>New announcement</a>
+  {% endif %}
+</div>
+
+<form class="filter-bar" method="GET">
+  <div class="row g-2">
+    <div class="col-md-6"><div class="search-input"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ q }}" placeholder="Search announcements" aria-label="Search announcements"></div></div>
+    <div class="col-md-4">
+      <select class="form-select" name="course" data-autosubmit aria-label="Course">
+        <option value="">All announcements</option>
+        <option value="general" {{ 'selected' if course_filter == 'general' }}>General only</option>
+        {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if course_filter == c.id | string }}>{{ c.code }} · {{ c.title }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-funnel"></i> Filter</button></div>
+  </div>
+</form>
+
+{% for a in announcements %}
+  <div class="card card-body mb-3">
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+      <div>
+        <h2 class="h5 mb-1">{% if a.pinned %}<i class="bi bi-pin-angle-fill text-danger me-1" title="Pinned"></i>{% endif %}{{ a.title }}</h2>
+        <div class="small text-muted">
+          <span class="badge {{ 'badge-soft-secondary' if a.course_code else 'badge-soft-violet' }}">{{ a.course_code or 'General' }}</span>
+          {{ a.author_name }} ({{ a.author_role }}) · {{ a.created_at | datetime }}
+        </div>
+      </div>
+      {% if current_user.role == 'admin' or a.author_id == current_user.id %}
+        <div class="d-flex gap-1 align-items-start">
+          <a href="{{ url_for('announcements.edit', announcement_id=a.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+          {{ delete_button(url_for('announcements.delete', announcement_id=a.id), 'Delete this announcement?') }}
+        </div>
+      {% endif %}
+    </div>
+    <div class="prewrap mt-2">{{ a.body }}</div>
+  </div>
+{% else %}
+  <div class="card empty-state"><span class="empty-icon"><i class="bi bi-megaphone"></i></span><div class="empty-title">No announcements found.</div></div>
+{% endfor %}
+{% endblock %}

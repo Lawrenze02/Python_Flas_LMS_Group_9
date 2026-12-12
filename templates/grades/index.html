@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import delete_button, progress_bar %}
+{% block title %}{{ course.code }} · Gradebook{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<div class="row g-4">
+  <div class="col-xl-5">
+    {# Class standing: average of assignments, quizzes and recorded grades #}
+    <div class="card table-card mb-4">
+      <div class="card-header">Class standing</div>
+      <table class="table align-middle">
+        <thead><tr><th>Student</th><th>Graded items</th><th>Average</th></tr></thead>
+        <tbody>
+          {% for s in students %}
+            <tr>
+              <td><a href="{{ url_for('grades.index', course_id=course.id, student=s.id) }}">{{ s.name }}</a></td>
+              <td>{{ s.item_count }}</td>
+              <td>
+                {% if s.average is not none %}
+                  <div class="d-flex align-items-center gap-2" style="min-width: 120px">
+                    <span class="fw-semibold" style="width: 42px">{{ s.average }}%</span>
+                    <div class="flex-grow-1">{{ progress_bar(s.average) }}</div>
+                  </div>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3"><div class="empty-state"><span class="empty-icon"><i class="bi bi-people"></i></span><div class="empty-title">No students enrolled.</div></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="card-footer small text-muted">Includes graded assignments, quiz scores and recorded grades. 75% = passing.</div>
+    </div>
+
+    {# Record a grade #}
+    <form method="POST" action="{{ url_for('grades.create', course_id=course.id) }}" class="card card-body">
+      <h2 class="h6">Record a grade</h2>
+      <select class="form-select form-select-sm mb-2" name="student_id" required>
+        <option value="">Choose a student…</option>
+        {% for s in students %}<option value="{{ s.id }}" {{ 'selected' if student_filter == s.id }}>{{ s.name }}</option>{% endfor %}
+      </select>
+      <input class="form-control form-control-sm mb-2" name="item" placeholder="Item (e.g. Midterm exam)" required maxlength="100">
+      <div class="row g-2 mb-2">
+        <div class="col-4">
+          <select class="form-select form-select-sm text-capitalize" name="category">
+            {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-4"><input type="number" step="0.01" min="0" class="form-control form-control-sm" name="score" placeholder="Score" required></div>
+        <div class="col-4"><input type="number" step="0.01" min="1" class="form-control form-control-sm" name="max_score" value="100" required></div>
+      </div>
+      <input class="form-control form-control-sm mb-2" name="remarks" placeholder="Remarks (optional)" maxlength="255">
+      <button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Save grade</button>
+    </form>
+  </div>
+
+  <div class="col-xl-7">
+    <div class="card table-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        Recorded grades
+        <form method="GET">
+          <select name="student" class="form-select form-select-sm" data-autosubmit aria-label="Filter by student">
+            <option value="">All students</option>
+            {% for s in students %}<option value="{{ s.id }}" {{ 'selected' if student_filter == s.id }}>{{ s.name }}</option>{% endfor %}
+          </select>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Student</th><th>Item</th><th>Score</th><th>Remarks</th><th></th></tr></thead>
+          <tbody>
+            {% for gr in grades %}
+              <tr>
+                <td>{{ gr.student_name }}</td>
+                <td>{{ gr.item }}<div class="small text-muted text-capitalize">{{ gr.category }}</div></td>
+                <td class="text-nowrap"><strong>{{ gr.score | number }}</strong> / {{ gr.max_score | number }}</td>
+                <td class="small">{{ gr.remarks or '' }}</td>
+                <td class="text-end text-nowrap">
+                  <a href="{{ url_for('grades.edit', course_id=course.id, grade_id=gr.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                  {{ delete_button(url_for('grades.delete', course_id=course.id, grade_id=gr.id), 'Delete this grade?') }}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5"><div class="empty-state"><span class="empty-icon"><i class="bi bi-bar-chart"></i></span><div class="empty-title">No recorded grades yet.</div></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="small text-muted mt-2">Assignment scores are entered on each assignment page. Quiz scores are recorded automatically.</p>
+  </div>
+</div>
+{% endblock %}

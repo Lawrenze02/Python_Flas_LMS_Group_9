@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import delete_button, progress_bar %}
+{% block title %}{{ course.code }} · Attendance{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<div class="text-end mb-3">
+  <a href="{{ url_for('attendance.create', course_id=course.id) }}" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>Take attendance</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-6">
+    <div class="card table-card">
+      <div class="card-header">Class meetings</div>
+      <table class="table align-middle">
+        <thead><tr><th>Date</th><th>Topic</th><th>Attended</th><th></th></tr></thead>
+        <tbody>
+          {% for s in sessions %}
+            <tr>
+              <td class="text-nowrap">{{ s.class_date | date }}</td>
+              <td>{{ s.topic or '—' }}</td>
+              <td>{{ s.attended }} / {{ s.total }}</td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('attendance.edit', course_id=course.id, session_id=s.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                {{ delete_button(url_for('attendance.delete', course_id=course.id, session_id=s.id), 'Delete the attendance for this date?') }}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4"><div class="empty-state"><span class="empty-icon"><i class="bi bi-calendar"></i></span><div class="empty-title">No attendance taken yet.</div></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-xl-6">
+    <div class="card table-card">
+      <div class="card-header">Summary per student</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Student</th><th>P</th><th>L</th><th>A</th><th>E</th><th>Rate</th></tr></thead>
+          <tbody>
+            {% for row in summary %}
+              <tr>
+                <td>{{ row.student.name }}</td>
+                <td>{{ row.counts.present }}</td>
+                <td>{{ row.counts.late }}</td>
+                <td>{{ row.counts.absent }}</td>
+                <td>{{ row.counts.excused }}</td>
+                <td style="min-width: 110px">{% if row.rate is not none %}<div class="small fw-semibold">{{ row.rate }}%</div>{{ progress_bar(row.rate, 80, 'progress-sm') }}{% else %}—{% endif %}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6"><div class="empty-state"><span class="empty-icon"><i class="bi bi-people"></i></span><div class="empty-title">No students enrolled.</div></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer small text-muted">P = present, L = late, A = absent, E = excused. Rate = (present + late) ÷ meetings.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

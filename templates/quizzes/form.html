@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.code }} · {{ 'Edit quiz' if quiz else 'New quiz' }}{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<form method="POST" class="card card-body" style="max-width: 760px">
+  <h2 class="h5 mb-3">{{ 'Edit quiz settings' if quiz else 'New quiz' }}</h2>
+  <div class="row g-3">
+    <div class="col-12">
+      <label class="form-label required" for="title">Title</label>
+      <input class="form-control" id="title" name="title" value="{{ form.title or '' }}" required maxlength="150">
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="description">Instructions</label>
+      <textarea class="form-control" id="description" name="description" rows="3">{{ form.description or '' }}</textarea>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="time_limit">Time limit (minutes)</label>
+      <input type="number" class="form-control" id="time_limit" name="time_limit" value="{{ form.time_limit }}" min="0" max="600">
+      <div class="form-text">0 = no time limit</div>
+    </div>
+    <div class="col-md-8">
+      <label class="form-label" for="due_date">Closes on (optional)</label>
+      <input type="datetime-local" class="form-control" id="due_date" name="due_date" value="{{ form.due_date | input_datetime }}">
+    </div>
+    <div class="col-md-6">
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="published" name="published" {{ 'checked' if form.published }}>
+        <label class="form-check-label" for="published">Published (students can see it)</label>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="results_released" name="results_released" {{ 'checked' if form.results_released }}>
+        <label class="form-check-label" for="results_released">Results released to students</label>
+      </div>
+    </div>
+  </div>
+  <div class="mt-4 d-flex gap-2">
+    <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'Save' if quiz else 'Create quiz' }}</button>
+    <a href="{{ url_for('quizzes.index', course_id=course.id) }}" class="btn btn-light">Cancel</a>
+  </div>
+</form>
+{% endblock %}

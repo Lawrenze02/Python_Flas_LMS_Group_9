@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import delete_button, pagination, role_badge %}
+{% block title %}Users{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Users</h1><p class="text-muted mb-0">{{ total }} user(s) found</p></div>
+  <a href="{{ url_for('users.create') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Add user</a>
+</div>
+
+{# Search, filter and sort #}
+<form class="filter-bar" method="GET">
+  <div class="row g-2">
+    <div class="col-md-4"><div class="search-input"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ filters.q }}" placeholder="Search name, email or ID number" aria-label="Search users"></div></div>
+    <div class="col-6 col-md-2">
+      <select name="role" class="form-select" data-autosubmit aria-label="Role">
+        <option value="">All roles</option>
+        {% for r in ['admin', 'instructor', 'student'] %}<option value="{{ r }}" {{ 'selected' if filters.role == r }}>{{ r | capitalize }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <select name="status" class="form-select" data-autosubmit aria-label="Status">
+        <option value="">Any status</option>
+        <option value="active" {{ 'selected' if filters.status == 'active' }}>Active</option>
+        <option value="inactive" {{ 'selected' if filters.status == 'inactive' }}>Inactive</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <select name="sort" class="form-select" data-autosubmit aria-label="Sort">
+        <option value="newest" {{ 'selected' if filters.sort == 'newest' }}>Newest first</option>
+        <option value="oldest" {{ 'selected' if filters.sort == 'oldest' }}>Oldest first</option>
+        <option value="name" {{ 'selected' if filters.sort == 'name' }}>Name A–Z</option>
+        <option value="email" {{ 'selected' if filters.sort == 'email' }}>Email A–Z</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2 d-flex gap-2">
+      <button class="btn btn-primary flex-fill"><i class="bi bi-search"></i> Search</button>
+      <a href="{{ url_for('users.index') }}" class="btn btn-light" title="Clear"><i class="bi bi-x-lg"></i></a>
+    </div>
+  </div>
+</form>
+
+<div class="card table-card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Name</th><th>Role</th><th>ID number</th><th>Status</th><th>Last login</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="avatar avatar-sm avatar-c{{ u.id % 6 }}">{{ u.name[:1] }}</span>
+                <div><a href="{{ url_for('users.show', user_id=u.id) }}" class="fw-semibold">{{ u.name }}</a><div class="small text-muted">{{ u.email }}</div></div>
+              </div>
+            </td>
+            <td>{{ role_badge(u.role) }}</td>
+            <td>{{ u.id_number or '—' }}</td>
+            <td>{% if u.active %}<span class="badge badge-soft-success">Active</span>{% else %}<span class="badge badge-soft-secondary">Inactive</span>{% endif %}</td>
+            <td class="small">{{ u.last_login | datetime }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{{ url_for('users.edit', user_id=u.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+              {% if u.id != current_user.id %}
+                {{ delete_button(url_for('users.delete', user_id=u.id), 'Delete this user and all of their records? This cannot be undone.') }}
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6"><div class="empty-state"><span class="empty-icon"><i class="bi bi-people"></i></span><div class="empty-title">No users match your search.</div></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{{ pagination('users.index', page, pages, filters) }}
+{% endblock %}

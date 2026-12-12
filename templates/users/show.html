@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import delete_button, role_badge, status_badge %}
+{% block title %}{{ profile.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <a href="{{ url_for('users.index') }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>All users</a>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('users.edit', user_id=profile.id) }}" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit</a>
+    {% if profile.id != current_user.id %}
+      {{ delete_button(url_for('users.delete', user_id=profile.id), 'Delete this user and all of their records? This cannot be undone.', 'Delete', 'btn btn-outline-danger') }}
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-5">
+    <div class="card card-body">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="avatar avatar-lg avatar-c{{ profile.id % 6 }}">{{ profile.name[:1] }}</span>
+        <div>
+          <h1 class="h4 mb-1">{{ profile.name }}</h1>
+          {{ role_badge(profile.role) }}
+          {% if profile.active %}<span class="badge badge-soft-success">Active</span>{% else %}<span class="badge badge-soft-secondary">Inactive</span>{% endif %}
+        </div>
+      </div>
+      <dl class="row detail-list mb-0 small">
+        <dt class="col-4">Email</dt><dd class="col-8">{{ profile.email }}</dd>
+        <dt class="col-4">ID number</dt><dd class="col-8">{{ profile.id_number or '—' }}</dd>
+        <dt class="col-4">Phone</dt><dd class="col-8">{{ phone or '—' }}</dd>
+        <dt class="col-4">Address</dt><dd class="col-8">{{ address or '—' }}</dd>
+        <dt class="col-4">Bio</dt><dd class="col-8">{{ profile.bio or '—' }}</dd>
+        <dt class="col-4">Joined</dt><dd class="col-8">{{ profile.created_at | date }}</dd>
+        <dt class="col-4">Last login</dt><dd class="col-8">{{ profile.last_login | datetime }}</dd>
+      </dl>
+    </div>
+
+    {% if phone_parts %}
+      {# Shows how the phone number is stored in MySQL (AES-256-GCM) #}
+      <div class="card card-body mt-4">
+        <h2 class="h6"><i class="bi bi-shield-lock me-1 text-success"></i>How the phone number is stored</h2>
+        <p class="small text-muted">Encrypted with AES-256-GCM. The key is in the <code>ENCRYPTION_KEY</code> environment variable, never in the database.</p>
+        <div class="small font-monospace text-break">
+          <div><strong>IV:</strong> {{ phone_parts.iv }}</div>
+          <div><strong>Tag:</strong> {{ phone_parts.tag }}</div>
+          <div><strong>Ciphertext:</strong> {{ phone_parts.ciphertext }}</div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-xl-7">
+    {% if profile.role == 'instructor' %}
+      <div class="card">
+        <div class="card-header">Teaching</div>
+        {% for c in teaching %}
+          <a class="list-item d-flex justify-content-between" href="{{ url_for('courses.show', course_id=c.id) }}">
+            <span><strong>{{ c.code }}</strong> · {{ c.title }}</span>{{ status_badge(c.status) }}
+          </a>
+        {% else %}
+          <div class="empty-state"><span class="empty-icon"><i class="bi bi-journal"></i></span><div class="empty-title">Not assigned to any course.</div></div>
+        {% endfor %}
+      </div>
+    {% elif profile.role == 'student' %}
+      <div class="card">
+        <div class="card-header">Enrolled courses</div>
+        {% for c in enrolled %}
+          <a class="list-item d-flex justify-content-between" href="{{ url_for('courses.show', course_id=c.id) }}">
+            <span><strong>{{ c.code }}</strong> · {{ c.title }}</span><span class="small text-muted">{{ c.instructor_name or 'TBA' }}</span>
+          </a>
+        {% else %}
+          <div class="empty-state"><span class="empty-icon"><i class="bi bi-journal"></i></span><div class="empty-title">Not enrolled in any course.</div></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

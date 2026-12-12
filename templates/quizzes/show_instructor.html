@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import delete_button %}
+{% block title %}{{ quiz.title }}{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<div class="card card-body mb-4">
+  <div class="d-flex flex-wrap justify-content-between gap-2">
+    <div>
+      <h2 class="h4 mb-1">{{ quiz.title }}</h2>
+      <div class="small text-muted">
+        {{ questions | length }} question(s) · {{ total_points }} points
+        · {{ quiz.time_limit ~ ' min' if quiz.time_limit else 'no time limit' }}
+        · {{ 'closes ' ~ (quiz.due_date | datetime) if quiz.due_date else 'no closing date' }}
+      </div>
+      {% if quiz.description %}<p class="prewrap mt-2 mb-0">{{ quiz.description }}</p>{% endif %}
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-start">
+      <form method="POST" action="{{ url_for('quizzes.toggle', course_id=course.id, quiz_id=quiz.id, field='published') }}">
+        <button class="btn btn-sm btn-{{ 'outline-secondary' if quiz.published else 'success' }}">
+          <i class="bi bi-{{ 'eye-slash' if quiz.published else 'send' }}"></i> {{ 'Unpublish' if quiz.published else 'Publish' }}
+        </button>
+      </form>
+      <form method="POST" action="{{ url_for('quizzes.toggle', course_id=course.id, quiz_id=quiz.id, field='results_released') }}">
+        <button class="btn btn-sm btn-{{ 'outline-secondary' if quiz.results_released else 'info' }}">
+          <i class="bi bi-trophy"></i> {{ 'Hide results' if quiz.results_released else 'Release results' }}
+        </button>
+      </form>
+      <a href="{{ url_for('quizzes.edit', course_id=course.id, quiz_id=quiz.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i> Settings</a>
+      {{ delete_button(url_for('quizzes.delete', course_id=course.id, quiz_id=quiz.id), 'Delete this quiz and all attempts?', 'Delete') }}
+    </div>
+  </div>
+  <div class="mt-2">
+    <span class="badge badge-soft-{{ 'success' if quiz.published else 'secondary' }}">{{ 'Published' if quiz.published else 'Draft' }}</span>
+    <span class="badge badge-soft-{{ 'info' if quiz.results_released else 'secondary' }}">{{ 'Results released' if quiz.results_released else 'Results hidden' }}</span>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <h3 class="h6 mb-3">Questions</h3>
+    {% for q in questions %}
+      <div class="card card-body question-card mb-3">
+        <div class="d-flex justify-content-between gap-2">
+          <div class="q-head"><span class="q-number">{{ loop.index }}</span><span class="q-text">{{ q.question }}</span></div>
+          <div class="text-nowrap">
+            <span class="badge badge-soft-secondary">{{ q.points }} pt</span>
+            {{ delete_button(url_for('quizzes.delete_question', course_id=course.id, quiz_id=quiz.id, question_id=q.id), 'Delete this question?') }}
+          </div>
+        </div>
+        <ul class="list-unstyled small mt-2 mb-0 q-options">
+          {% for letter, text in q.options %}
+            <li class="{{ 'text-success fw-semibold' if letter == q.correct_option }}">
+              {{ letter }}. {{ text }} {% if letter == q.correct_option %}<i class="bi bi-check-circle-fill"></i>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% else %}
+      <div class="card empty-state mb-3"><i class="bi bi-question-circle"></i>No questions yet. Add one below.</div>
+    {% endfor %}
+
+    {# Add a question #}
+    <form id="add-question" method="POST" action="{{ url_for('quizzes.add_question', course_id=course.id, quiz_id=quiz.id) }}" class="card card-body">
+      <h3 class="h6">Add a question</h3>
+      <textarea class="form-control mb-2" name="question" rows="2" placeholder="Question" required></textarea>
+      <div class="row g-2 mb-2">
+        {% for letter in ['A', 'B', 'C', 'D'] %}
+          <div class="col-md-6">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">{{ letter }}</span>
+              <input class="form-control" name="option_{{ letter | lower }}" placeholder="Option {{ letter }}{{ ' (optional)' if letter in ['C', 'D'] }}" {{ 'required' if letter in ['A', 'B'] }}>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-4">
+          <label class="form-label small mb-1">Correct answer</label>
+          <select class="form-select form-select-sm" name="correct_option" required>
+            {% for letter in ['A', 'B', 'C', 'D'] %}<option value="{{ letter }}">{{ letter }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label small mb-1">Points</label>
+          <input type="number" class="form-control form-control-sm" name="points" value="1" min="1" max="100">
+        </div>
+        <div class="col-md-5"><button class="btn btn-sm btn-primary w-100"><i class="bi bi-plus-lg"></i> Add question</button></div>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card table-card">
+      <div class="card-header">Results ({{ attempts | length }})</div>
+      <table class="table align-middle">
+        <thead><tr><th>Student</th><th>Score</th><th>Submitted</th></tr></thead>
+        <tbody>
+          {% for t in attempts %}
+            <tr>
+              <td>{{ t.student_name }}</td>
+              <td><strong>{{ t.score | number }}</strong> / {{ t.total_points | number }}</td>
+              <td class="small">{{ t.submitted_at | datetime }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3"><div class="empty-state"><span class="empty-icon"><i class="bi bi-hourglass"></i></span><div class="empty-title">No attempts yet.</div></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

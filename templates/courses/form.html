@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import delete_button %}
+{% block title %}{{ 'Edit course' if is_edit else 'New course' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ 'Edit ' ~ course.code if is_edit else 'New course' }}</h1>
+  <a href="{{ url_for('courses.show', course_id=course.id) if is_edit else url_for('courses.index') }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</div>
+
+<form method="POST" class="card card-body" style="max-width: 820px">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label required" for="code">Course code</label>
+      <input class="form-control" id="code" name="code" value="{{ form.code or '' }}" required maxlength="20" placeholder="IT 312">
+    </div>
+    <div class="col-md-8">
+      <label class="form-label required" for="title">Title</label>
+      <input class="form-control" id="title" name="title" value="{{ form.title or '' }}" required maxlength="150">
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="description">Description</label>
+      <textarea class="form-control" id="description" name="description" rows="3">{{ form.description or '' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="schedule">Schedule</label>
+      <input class="form-control" id="schedule" name="schedule" value="{{ form.schedule or '' }}" maxlength="100" placeholder="MWF 9:00–10:30 AM">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label required" for="units">Units</label>
+      <input type="number" class="form-control" id="units" name="units" value="{{ form.units }}" min="0" max="10" required>
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label required" for="capacity">Capacity</label>
+      <input type="number" class="form-control" id="capacity" name="capacity" value="{{ form.capacity }}" min="1" max="500" required>
+    </div>
+    {% if current_user.role == 'admin' %}
+      <div class="col-md-6">
+        <label class="form-label" for="instructor_id">Instructor</label>
+        <select class="form-select" id="instructor_id" name="instructor_id">
+          <option value="0">— Not assigned —</option>
+          {% for i in instructors %}
+            <option value="{{ i.id }}" {{ 'selected' if form.instructor_id | string == i.id | string }}>{{ i.name }} ({{ i.email }})</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <div class="col-md-6">
+      <label class="form-label" for="status">Status</label>
+      <select class="form-select" id="status" name="status">
+        <option value="active" {{ 'selected' if form.status == 'active' }}>Active</option>
+        <option value="archived" {{ 'selected' if form.status == 'archived' }}>Archived</option>
+      </select>
+    </div>
+  </div>
+  <div class="mt-4">
+    <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'Save changes' if is_edit else 'Create course' }}</button>
+  </div>
+</form>
+
+{% if is_edit and current_user.role == 'admin' %}
+  <div class="card card-body border-danger mt-4" style="max-width: 820px">
+    <h2 class="h6 text-danger">Delete course</h2>
+    <p class="small text-muted">Deletes the course with all its materials, assignments, submissions, quizzes, grades, attendance and discussions.</p>
+    <div>{{ delete_button(url_for('courses.delete', course_id=course.id), 'Delete this course and ALL of its content? This cannot be undone.', 'Delete course', 'btn btn-danger') }}</div>
+  </div>
+{% endif %}
+{% endblock %}

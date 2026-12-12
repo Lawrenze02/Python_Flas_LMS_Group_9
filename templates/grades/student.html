@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import progress_bar %}
+{% block title %}{{ course.code }} · My grades{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <span class="stat-icon {{ 'soft-green' if average is not none and average >= 75 else 'soft-amber' }}"><i class="bi bi-award"></i></span>
+      <div class="flex-grow-1"><div class="stat-value">{{ average ~ '%' if average is not none else '—' }}</div><div class="stat-label mb-2">Current average · 75% to pass</div>{{ progress_bar(average) }}</div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card table-card">
+      <div class="card-header">My grades in {{ course.code }}</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Item</th><th>Type</th><th>Score</th><th>%</th><th>Remarks</th></tr></thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td>{{ item.item }}<div class="small text-muted">{{ item.date | date }}</div></td>
+                <td class="text-capitalize">{{ item.type }}</td>
+                <td class="text-nowrap"><strong>{{ item.score | number }}</strong> / {{ item.max_score | number }}</td>
+                <td><span class="badge badge-soft-{{ 'success' if item.percent >= 75 else 'danger' }}">{{ item.percent }}%</span></td>
+                <td class="small prewrap">{{ item.remarks or '' }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5"><div class="empty-state"><span class="empty-icon"><i class="bi bi-bar-chart"></i></span><div class="empty-title">No grades yet.</div></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge %}
+{% block title %}{{ course.code }} · My attendance{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md"><div class="card stat-card"><span class="stat-icon soft-indigo"><i class="bi bi-percent"></i></span><div><div class="stat-value">{{ rate ~ '%' if rate is not none else '—' }}</div><div class="stat-label">Attendance rate</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><span class="stat-icon soft-green"><i class="bi bi-check-circle"></i></span><div><div class="stat-value">{{ counts.present }}</div><div class="stat-label">Present</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><span class="stat-icon soft-amber"><i class="bi bi-clock"></i></span><div><div class="stat-value">{{ counts.late }}</div><div class="stat-label">Late</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><span class="stat-icon soft-rose"><i class="bi bi-x-circle"></i></span><div><div class="stat-value">{{ counts.absent }}</div><div class="stat-label">Absent</div></div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card"><span class="stat-icon soft-sky"><i class="bi bi-info-circle"></i></span><div><div class="stat-value">{{ counts.excused }}</div><div class="stat-label">Excused</div></div></div></div>
+</div>
+
+<div class="card table-card" style="max-width: 760px">
+  <table class="table align-middle">
+    <thead><tr><th>Date</th><th>Topic</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for r in records %}
+        <tr><td>{{ r.class_date | date }}</td><td>{{ r.topic or '—' }}</td><td>{{ status_badge(r.status) }}</td></tr>
+      {% else %}
+        <tr><td colspan="3"><div class="empty-state"><span class="empty-icon"><i class="bi bi-calendar"></i></span><div class="empty-title">No attendance records yet.</div></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

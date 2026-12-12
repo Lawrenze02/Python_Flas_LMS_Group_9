@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import role_badge %}
+{% block title %}My profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>My profile</h1>
+  <a href="{{ url_for('profile.edit') }}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit profile</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-6">
+    <div class="card card-body">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="avatar avatar-lg avatar-c{{ profile.id % 6 }}">{{ profile.name[:1] }}</span>
+        <div><h2 class="h4 mb-1">{{ profile.name }}</h2>{{ role_badge(profile.role) }}</div>
+      </div>
+      <dl class="row detail-list mb-0">
+        <dt class="col-4">Email</dt><dd class="col-8">{{ profile.email }}</dd>
+        <dt class="col-4">ID number</dt><dd class="col-8">{{ profile.id_number or '—' }}</dd>
+        <dt class="col-4">Phone</dt><dd class="col-8">{{ phone or '—' }} {% if phone %}<span class="encrypted-note"><i class="bi bi-lock-fill"></i> encrypted</span>{% endif %}</dd>
+        <dt class="col-4">Address</dt><dd class="col-8">{{ address or '—' }} {% if address %}<span class="encrypted-note"><i class="bi bi-lock-fill"></i> encrypted</span>{% endif %}</dd>
+        <dt class="col-4">Bio</dt><dd class="col-8 prewrap">{{ profile.bio or '—' }}</dd>
+        <dt class="col-4">Member since</dt><dd class="col-8">{{ profile.created_at | date }}</dd>
+      </dl>
+    </div>
+  </div>
+  {% if profile.role != 'admin' %}
+    <div class="col-xl-6">
+      <div class="card">
+        <div class="card-header">{{ 'Courses I teach' if profile.role == 'instructor' else 'My courses' }}</div>
+        {% for c in courses %}
+          <a class="list-item" href="{{ url_for('courses.show', course_id=c.id) }}"><strong>{{ c.code }}</strong> · {{ c.title }}</a>
+        {% else %}
+          <div class="empty-state"><span class="empty-icon"><i class="bi bi-journal"></i></span><div class="empty-title">No courses yet.</div></div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

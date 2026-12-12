@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.code }} · {{ 'Edit material' if material else 'Upload material' }}{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<form method="POST" enctype="multipart/form-data" class="card card-body" style="max-width: 760px">
+  <h2 class="h5 mb-3">{{ 'Edit material' if material else 'Upload material' }}</h2>
+  <div class="row g-3">
+    <div class="col-md-8">
+      <label class="form-label required" for="title">Title</label>
+      <input class="form-control" id="title" name="title" value="{{ form.title or '' }}" required maxlength="150">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label required" for="type">Type</label>
+      <select class="form-select text-capitalize" id="type" name="type">
+        {% for t in types %}<option value="{{ t }}" {{ 'selected' if form.type == t }}>{{ t }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="description">Description</label>
+      <textarea class="form-control" id="description" name="description" rows="3">{{ form.description or '' }}</textarea>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="file">File</label>
+      <input type="file" class="form-control" id="file" name="file">
+      <div class="form-text">
+        Max 5 MB. PDF, Office files, text, images or ZIP.
+        {% if material and material.original_name %}Current file: <strong>{{ material.original_name }}</strong> (upload a new one to replace it).{% endif %}
+      </div>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="link">Link (optional)</label>
+      <input type="url" class="form-control" id="link" name="link" value="{{ form.link or '' }}" placeholder="https://">
+    </div>
+  </div>
+  <div class="mt-4 d-flex gap-2">
+    <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save</button>
+    <a href="{{ url_for('materials.index', course_id=course.id) }}" class="btn btn-light">Cancel</a>
+  </div>
+</form>
+{% endblock %}

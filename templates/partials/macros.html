@@ -1,0 +1,101 @@
+{# Reusable pieces. Use them with:  {% from 'partials/macros.html' import delete_button, pagination %} #}
+
+{# A Delete button. data-confirm makes it ask "Are you sure?" first (static/js/app.js) #}
+{% macro delete_button(action, question, label='', css='btn btn-sm btn-outline-danger') %}
+  <form action="{{ action }}" method="POST" class="d-inline" data-confirm="{{ question }}">
+    <button type="submit" class="{{ css }}" title="Delete"><i class="bi bi-trash3"></i>{% if label %} {{ label }}{% endif %}</button>
+  </form>
+{% endmacro %}
+
+{# Page links: « 1 2 3 ». `endpoint` is the route name, `filters` the current search values #}
+{% macro pagination(endpoint, page, pages, filters) %}
+  {% if pages > 1 %}
+  <nav class="mt-4" aria-label="Pages">
+    <ul class="pagination pagination-sm justify-content-center mb-0">
+      <li class="page-item {{ 'disabled' if page <= 1 }}"><a class="page-link" href="{{ url_for(endpoint, page=page - 1, **filters) }}" aria-label="Previous"><i class="bi bi-chevron-left"></i></a></li>
+      {% for p in range(1, pages + 1) %}
+        <li class="page-item {{ 'active' if p == page }}"><a class="page-link" href="{{ url_for(endpoint, page=p, **filters) }}">{{ p }}</a></li>
+      {% endfor %}
+      <li class="page-item {{ 'disabled' if page >= pages }}"><a class="page-link" href="{{ url_for(endpoint, page=page + 1, **filters) }}" aria-label="Next"><i class="bi bi-chevron-right"></i></a></li>
+    </ul>
+  </nav>
+  {% endif %}
+{% endmacro %}
+
+{# Colored badge for a role #}
+{% macro role_badge(role) %}
+  {% set colors = {'admin': 'danger', 'instructor': 'primary', 'student': 'success'} %}
+  {% set icons = {'admin': 'shield-lock', 'instructor': 'person-workspace', 'student': 'mortarboard'} %}
+  <span class="badge badge-soft-{{ colors[role] }} text-capitalize"><i class="bi bi-{{ icons[role] }} me-1"></i>{{ role }}</span>
+{% endmacro %}
+
+{# Colored badge for a status #}
+{% macro status_badge(status) %}
+  {% set colors = {'graded': 'success', 'submitted': 'primary', 'late': 'warning', 'present': 'success',
+                   'absent': 'danger', 'excused': 'info', 'active': 'success', 'archived': 'secondary'} %}
+  <span class="badge badge-soft-{{ colors.get(status, 'secondary') }} text-capitalize">{{ status }}</span>
+{% endmacro %}
+
+{# "Overdue", "Due today", "Due in 3 days" ... (pass `now` from the template) #}
+{% macro due_badge(due_date, now) %}
+  {% set days = (due_date - now).days %}
+  {% if due_date < now %}
+    <span class="badge badge-soft-danger"><i class="bi bi-exclamation-circle me-1"></i>Overdue</span>
+  {% elif days == 0 %}
+    <span class="badge badge-soft-warning"><i class="bi bi-alarm me-1"></i>Due today</span>
+  {% elif days == 1 %}
+    <span class="badge badge-soft-warning"><i class="bi bi-clock me-1"></i>Due tomorrow</span>
+  {% elif days < 7 %}
+    <span class="badge badge-soft-info"><i class="bi bi-clock me-1"></i>Due in {{ days }} days</span>
+  {% else %}
+    <span class="badge badge-soft-secondary"><i class="bi bi-calendar me-1"></i>Due in {{ days }} days</span>
+  {% endif %}
+{% endmacro %}
+
+{# A thin progress bar. Green when the value reaches `good`, amber a bit below, red otherwise #}
+{% macro progress_bar(percent, good=75, css='') %}
+  {% set value = percent or 0 %}
+  {% set color = 'bg-success' if value >= good else ('bg-warning' if value >= good - 15 else 'bg-danger') %}
+  <div class="progress {{ css }}" role="progressbar" aria-valuenow="{{ value }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar {{ color }}" style="width: {{ [value, 100] | min }}%"></div>
+  </div>
+{% endmacro %}
+
+{# Friendly "nothing here yet" box, with an optional button #}
+{% macro empty_state(icon, title, text='', button_url='', button_label='') %}
+  <div class="empty-state">
+    <span class="empty-icon"><i class="bi bi-{{ icon }}"></i></span>
+    <div class="empty-title">{{ title }}</div>
+    {% if text %}<div class="small">{{ text }}</div>{% endif %}
+    {% if button_url %}<a href="{{ button_url }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ button_label }}</a>{% endif %}
+  </div>
+{% endmacro %}
+
+{# A course card (course list and dashboards). Each course gets its own color: id % 6 #}
+{% macro course_card(c, show_instructor=true) %}
+  {% set icons = ['code-slash', 'database', 'cpu', 'lightbulb', 'globe2', 'book'] %}
+  <a href="{{ url_for('courses.show', course_id=c.id) }}" class="course-link text-reset">
+    <div class="card course-card">
+      <div class="course-cover cover-c{{ c.id % 6 }}">
+        <span class="badge badge-code">{{ c.code }}</span>
+        {% if c.status == 'archived' %}<span class="badge">Archived</span>{% elif c.i_am_enrolled %}<span class="badge"><i class="bi bi-check2 me-1"></i>Enrolled</span>{% endif %}
+        <span class="cover-icon"><i class="bi bi-{{ icons[c.id % 6] }}"></i></span>
+      </div>
+      <div class="card-body pt-3">
+        <h3 class="h6 fw-bold mb-1 pe-5">{{ c.title }}</h3>
+        {% if c.description %}<p class="small text-muted mb-2">{{ c.description | truncate(90) }}</p>{% endif %}
+        <div class="course-meta">
+          {% if show_instructor %}<span><i class="bi bi-person-badge me-1"></i>{{ c.instructor_name or 'No instructor yet' }}</span>{% endif %}
+          {% if c.schedule %}<span><i class="bi bi-clock me-1"></i>{{ c.schedule }}</span>{% endif %}
+        </div>
+        {% if c.student_count is not none and c.student_count is defined %}
+          <div class="d-flex justify-content-between small text-muted mt-3 mb-1">
+            <span><i class="bi bi-people me-1"></i>{{ c.student_count }} / {{ c.capacity }} students</span>
+            {% if c.student_count >= c.capacity %}<span class="text-danger fw-semibold">Full</span>{% endif %}
+          </div>
+          <div class="progress progress-sm"><div class="progress-bar" style="width: {{ [c.student_count / c.capacity * 100, 100] | min }}%"></div></div>
+        {% endif %}
+      </div>
+    </div>
+  </a>
+{% endmacro %}

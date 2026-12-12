@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.code }} · {{ 'Edit assignment' if assignment else 'New assignment' }}{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<form method="POST" class="card card-body" style="max-width: 820px">
+  <h2 class="h5 mb-3">{{ 'Edit assignment' if assignment else 'New assignment' }}</h2>
+  <div class="row g-3">
+    <div class="col-12">
+      <label class="form-label required" for="title">Title</label>
+      <input class="form-control" id="title" name="title" value="{{ form.title or '' }}" required maxlength="150">
+    </div>
+    <div class="col-12">
+      <label class="form-label required" for="instructions">Instructions</label>
+      <textarea class="form-control" id="instructions" name="instructions" rows="6" required>{{ form.instructions or '' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label required" for="due_date">Due date</label>
+      <input type="datetime-local" class="form-control" id="due_date" name="due_date" value="{{ form.due_date | input_datetime }}" required>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label required" for="points">Points</label>
+      <input type="number" class="form-control" id="points" name="points" value="{{ form.points }}" min="1" max="1000" required>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <div class="form-check form-switch mb-2">
+        <input class="form-check-input" type="checkbox" id="allow_late" name="allow_late" {{ 'checked' if form.allow_late }}>
+        <label class="form-check-label" for="allow_late">Accept late work</label>
+      </div>
+    </div>
+  </div>
+  <div class="mt-4 d-flex gap-2">
+    <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'Save changes' if assignment else 'Post assignment' }}</button>
+    <a href="{{ url_for('assignments.index', course_id=course.id) }}" class="btn btn-light">Cancel</a>
+  </div>
+</form>
+{% endblock %}

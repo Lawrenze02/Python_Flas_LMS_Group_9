@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit user' if is_edit else 'Add user' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ 'Edit user' if is_edit else 'Add user' }}</h1>
+  <a href="{{ url_for('users.show', user_id=user_id) if is_edit else url_for('users.index') }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</div>
+
+<form method="POST" class="card card-body" style="max-width: 760px">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label required" for="name">Full name</label>
+      <input class="form-control" id="name" name="name" value="{{ form.name or '' }}" required maxlength="100">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label required" for="email">Email</label>
+      <input type="email" class="form-control" id="email" name="email" value="{{ form.email or '' }}" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label required" for="role">Role</label>
+      <select class="form-select" id="role" name="role" required>
+        {% for r in ['student', 'instructor', 'admin'] %}<option value="{{ r }}" {{ 'selected' if form.role == r }}>{{ r | capitalize }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="id_number">ID number</label>
+      <input class="form-control" id="id_number" name="id_number" value="{{ form.id_number or '' }}" maxlength="30">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="phone">Phone <span class="encrypted-note"><i class="bi bi-lock-fill"></i> encrypted</span></label>
+      <input class="form-control" id="phone" name="phone" value="{{ form.phone or '' }}" maxlength="30">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="address">Address <span class="encrypted-note"><i class="bi bi-lock-fill"></i> encrypted</span></label>
+      <input class="form-control" id="address" name="address" value="{{ form.address or '' }}" maxlength="200">
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="bio">Bio</label>
+      <textarea class="form-control" id="bio" name="bio" rows="2" maxlength="500">{{ form.bio or '' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label {{ '' if is_edit else 'required' }}" for="password">{{ 'New password' if is_edit else 'Password' }}</label>
+      <input type="password" class="form-control" id="password" name="password" minlength="8" {{ '' if is_edit else 'required' }}>
+      <div class="form-text">{{ 'Leave blank to keep the current password.' if is_edit else 'At least 8 characters.' }}</div>
+    </div>
+    {% if is_edit %}
+      <div class="col-md-6 d-flex align-items-center">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="active" name="active" {{ 'checked' if form.active }}>
+          <label class="form-check-label" for="active">Account is active</label>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+  <div class="mt-4">
+    <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ 'Save changes' if is_edit else 'Create user' }}</button>
+  </div>
+</form>
+{% endblock %}

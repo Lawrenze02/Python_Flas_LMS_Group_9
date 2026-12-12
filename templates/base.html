@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ app_name }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>B</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+</head>
+<body>
+
+{# Flash messages pop up as small notes in the top-right corner #}
+<div class="toast-area" id="toast-area">
+  {% set icons = {'success': 'check-lg', 'danger': 'x-lg', 'warning': 'exclamation-lg', 'info': 'info-lg'} %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="app-toast toast-{{ category }}" role="status">
+      <span class="toast-icon"><i class="bi bi-{{ icons.get(category, 'info-lg') }}"></i></span>
+      <div class="flex-grow-1">{{ message }}</div>
+      <button type="button" class="btn-close btn-sm" aria-label="Close" data-close-toast></button>
+    </div>
+  {% endfor %}
+</div>
+
+{% if current_user %}
+  {# ---------- Logged in: sidebar + top bar ---------- #}
+  <div class="app-shell">
+    <aside class="sidebar offcanvas-lg offcanvas-start" id="sidebar" tabindex="-1">
+      <div class="sidebar-brand">
+        <a href="{{ url_for('dashboard.index') }}" class="d-flex align-items-center gap-2">
+          <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
+          <span class="brand-name">Buyao<span>LMS</span></span>
+        </a>
+        <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button>
+      </div>
+
+      {% set section = request.blueprint %}
+      <nav class="sidebar-nav">
+        <div class="nav-label">Menu</div>
+        <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if section == 'dashboard' }}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+        <a href="{{ url_for('courses.index') }}" class="{{ 'active' if section in ['courses', 'materials', 'assignments', 'quizzes', 'grades', 'attendance', 'discussions'] }}"><i class="bi bi-journal-bookmark"></i> {{ 'My courses' if current_user.role == 'student' else 'Courses' }}</a>
+        {% if current_user.role == 'student' %}
+          <a href="{{ url_for('courses.index', view='available') }}"><i class="bi bi-compass"></i> Browse courses</a>
+        {% endif %}
+        <a href="{{ url_for('announcements.index') }}" class="{{ 'active' if section == 'announcements' }}"><i class="bi bi-megaphone"></i> Announcements</a>
+
+        {% if current_user.role == 'admin' %}
+          <div class="nav-label">Administration</div>
+          <a href="{{ url_for('users.index') }}" class="{{ 'active' if section == 'users' }}"><i class="bi bi-people"></i> Users</a>
+          <a href="{{ url_for('courses.create') }}"><i class="bi bi-plus-square"></i> New course</a>
+        {% elif current_user.role == 'instructor' %}
+          <div class="nav-label">Teaching</div>
+          <a href="{{ url_for('courses.create') }}"><i class="bi bi-plus-square"></i> New course</a>
+          <a href="{{ url_for('announcements.create') }}"><i class="bi bi-send"></i> Post announcement</a>
+        {% endif %}
+
+        <div class="nav-label">Account</div>
+        <a href="{{ url_for('profile.show') }}" class="{{ 'active' if section == 'profile' }}"><i class="bi bi-person-circle"></i> My profile</a>
+      </nav>
+
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-light d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Open menu"><i class="bi bi-list"></i></button>
+          <span class="topbar-date d-none d-sm-inline"><i class="bi bi-calendar3 me-1"></i>{{ now.strftime('%A, %B %d, %Y') }}</span>
+        </div>
+
+        <div class="dropdown">
+          <button class="user-menu" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="avatar avatar-sm avatar-c{{ current_user.id % 6 }}">{{ current_user.name[:1] }}</span>
+            <span class="lh-sm d-none d-sm-block">
+              <span class="d-block user-name">{{ current_user.name }}</span>
+              <span class="d-block user-role text-capitalize">{{ current_user.role }}</span>
+            </span>
+            <i class="bi bi-chevron-down small text-muted"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{{ url_for('profile.show') }}"><i class="bi bi-person me-2"></i>My profile</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('profile.edit') }}"><i class="bi bi-gear me-2"></i>Edit profile & password</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form action="{{ url_for('auth.logout') }}" method="POST">
+                <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Log out</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </header>
+
+      <main class="content">
+        {% include 'partials/messages.html' %}
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="footer">&copy; {{ now.year }} {{ app_name }} · Learning Management System</footer>
+    </div>
+  </div>
+
+{% else %}
+  {# ---------- Not logged in: login / register ---------- #}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+
+{# One "Are you sure?" dialog shared by every delete button (see static/js/app.js) #}
+<div class="modal fade" id="confirm-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content text-center p-3">
+      <div class="modal-body">
+        <span class="confirm-icon mb-3"><i class="bi bi-exclamation-triangle"></i></span>
+        <h2 class="h5 mb-2">Are you sure?</h2>
+        <p class="text-muted small mb-0" id="confirm-message"></p>
+      </div>
+      <div class="d-flex gap-2 px-3 pb-2">
+        <button type="button" class="btn btn-light flex-fill" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger flex-fill" id="confirm-yes">Yes, continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

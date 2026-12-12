@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import course_card, due_badge, empty_state %}
+{% block title %}Instructor dashboard{% endblock %}
+
+{% block content %}
+{% set subtitle = "Here's what is happening in your classes today." %}
+{% set actions %}
+  <a href="{{ url_for('courses.create') }}" class="btn btn-light"><i class="bi bi-journal-plus me-1"></i>New course</a>
+  <a href="{{ url_for('announcements.create') }}" class="btn btn-glass"><i class="bi bi-megaphone me-1"></i>Announce</a>
+{% endset %}
+{% include 'partials/welcome.html' %}
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-4"><div class="card stat-card"><span class="stat-icon soft-indigo"><i class="bi bi-journal-bookmark"></i></span><div><div class="stat-value">{{ courses | length }}</div><div class="stat-label">Active courses</div></div></div></div>
+  <div class="col-sm-4"><div class="card stat-card"><span class="stat-icon soft-green"><i class="bi bi-people"></i></span><div><div class="stat-value">{{ total_students }}</div><div class="stat-label">Students</div></div></div></div>
+  <div class="col-sm-4"><div class="card stat-card"><span class="stat-icon {{ 'soft-amber' if to_grade else 'soft-green' }}"><i class="bi bi-{{ 'hourglass-split' if to_grade else 'check2-all' }}"></i></span><div><div class="stat-value">{{ to_grade }}</div><div class="stat-label">Submissions to grade</div></div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="section-title"><h2>My courses</h2><a href="{{ url_for('courses.index') }}" class="small">View all <i class="bi bi-arrow-right"></i></a></div>
+    <div class="row g-3 mb-4">
+      {% for c in courses %}
+        <div class="col-md-6">{{ course_card(c, show_instructor=false) }}</div>
+      {% else %}
+        <div class="col-12"><div class="card">{{ empty_state('journal', 'No courses yet', 'Create your first course to get started.', url_for('courses.create'), 'New course') }}</div></div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">Recent submissions</div>
+      {% for s in recent_submissions %}
+        <a class="list-item d-flex align-items-center gap-3" href="{{ url_for('assignments.show', course_id=s.course_id, assignment_id=s.assignment_id) }}">
+          <span class="avatar avatar-sm avatar-c{{ s.student_id % 6 }}">{{ s.student_name[:1] }}</span>
+          <div class="flex-grow-1 min-w-0"><div class="fw-semibold text-ink">{{ s.student_name }}</div><div class="small text-muted text-truncate">{{ s.course_code }} · {{ s.assignment_title }}</div></div>
+          <div class="text-end small">
+            {% if s.score is not none %}<span class="badge badge-soft-success">Graded</span>{% else %}<span class="badge badge-soft-warning">To grade</span>{% endif %}
+            <div class="text-muted mt-1">{{ s.submitted_at | datetime }}</div>
+          </div>
+        </a>
+      {% else %}
+        {{ empty_state('inbox', 'No submissions yet') }}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card mb-4">
+      <div class="card-header">Upcoming deadlines</div>
+      {% for a in upcoming %}
+        <a class="list-item d-flex justify-content-between gap-2" href="{{ url_for('assignments.show', course_id=a.course_id, assignment_id=a.id) }}">
+          <div><div class="fw-semibold text-ink">{{ a.title }}</div><div class="small text-muted">{{ a.course_code }} · {{ a.due_date | datetime }}</div></div>
+          <div>{{ due_badge(a.due_date, now) }}</div>
+        </a>
+      {% else %}
+        {{ empty_state('calendar-check', 'No upcoming deadlines') }}
+      {% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-header">Announcements</div>
+      {% include 'partials/announcement_list.html' %}
+    </div>
+  </div>
+</div>
+{% endblock %}

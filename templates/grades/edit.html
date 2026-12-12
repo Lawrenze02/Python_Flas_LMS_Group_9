@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Edit grade{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+<form method="POST" class="card card-body" style="max-width: 600px">
+  <h2 class="h5 mb-3">Edit grade · {{ grade.student_name }}</h2>
+  <div class="mb-3">
+    <label class="form-label required" for="item">Item</label>
+    <input class="form-control" id="item" name="item" value="{{ form.item or '' }}" required maxlength="100">
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <label class="form-label" for="category">Category</label>
+      <select class="form-select text-capitalize" id="category" name="category">
+        {% for c in categories %}<option value="{{ c }}" {{ 'selected' if form.category == c }}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label required" for="score">Score</label>
+      <input type="number" step="0.01" min="0" class="form-control" id="score" name="score" value="{{ form.score }}" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label required" for="max_score">Max score</label>
+      <input type="number" step="0.01" min="1" class="form-control" id="max_score" name="max_score" value="{{ form.max_score }}" required>
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="remarks">Remarks</label>
+    <input class="form-control" id="remarks" name="remarks" value="{{ form.remarks or '' }}" maxlength="255">
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save</button>
+    <a href="{{ url_for('grades.index', course_id=course.id) }}" class="btn btn-light">Cancel</a>
+  </div>
+</form>
+{% endblock %}

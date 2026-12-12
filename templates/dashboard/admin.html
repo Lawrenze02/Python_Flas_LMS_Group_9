@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import role_badge, status_badge, empty_state %}
+{% block title %}Admin dashboard{% endblock %}
+
+{% block content %}
+{% set subtitle = "Here's an overview of the whole learning system." %}
+{% set actions %}
+  <a href="{{ url_for('users.create') }}" class="btn btn-light"><i class="bi bi-person-plus me-1"></i>Add user</a>
+  <a href="{{ url_for('courses.create') }}" class="btn btn-glass"><i class="bi bi-journal-plus me-1"></i>New course</a>
+{% endset %}
+{% include 'partials/welcome.html' %}
+
+{# Dashboard counts (each card is a link) #}
+<div class="row g-3 mb-4">
+  {% set stats = [
+      ('Total users', counts.users, 'bi-people', 'soft-indigo', url_for('users.index')),
+      ('Students', counts.students, 'bi-mortarboard', 'soft-green', url_for('users.index', role='student')),
+      ('Instructors', counts.instructors, 'bi-person-workspace', 'soft-sky', url_for('users.index', role='instructor')),
+      ('Active courses', counts.active_courses, 'bi-journal-bookmark', 'soft-amber', url_for('courses.index', status='active')),
+      ('Enrollments', counts.enrollments, 'bi-person-check', 'soft-violet', url_for('courses.index')),
+      ('Courses without instructor', counts.no_instructor, 'bi-exclamation-triangle', 'soft-rose', '#needs-instructor'),
+  ] %}
+  {% for label, value, icon, color, link in stats %}
+    <div class="col-sm-6 col-xl-4">
+      <a href="{{ link }}" class="text-reset">
+        <div class="card stat-card">
+          <span class="stat-icon {{ color }}"><i class="bi {{ icon }}"></i></span>
+          <div class="flex-grow-1"><div class="stat-value">{{ value }}</div><div class="stat-label">{{ label }}</div></div>
+          <i class="bi bi-chevron-right text-muted"></i>
+        </div>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    {% if unassigned %}
+      <div class="card border-warning-subtle mb-4" id="needs-instructor">
+        <div class="card-header d-flex align-items-center gap-2"><i class="bi bi-exclamation-triangle-fill text-warning"></i>Needs attention: courses without an instructor</div>
+        {% for c in unassigned %}
+          <div class="list-item d-flex justify-content-between align-items-center gap-2">
+            <div><span class="badge badge-code me-1">{{ c.code }}</span>{{ c.title }}</div>
+            <a href="{{ url_for('courses.edit', course_id=c.id) }}" class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-person-plus me-1"></i>Assign</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="card table-card mb-4">
+      <div class="card-header d-flex justify-content-between">Recent courses <a href="{{ url_for('courses.index') }}" class="small">View all <i class="bi bi-arrow-right"></i></a></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Course</th><th>Instructor</th><th style="min-width: 140px">Enrollment</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for c in recent_courses %}
+              <tr>
+                <td><a href="{{ url_for('courses.show', course_id=c.id) }}" class="fw-semibold">{{ c.code }}</a><div class="small text-muted">{{ c.title }}</div></td>
+                <td>{{ c.instructor_name or '—' }}</td>
+                <td>
+                  <div class="small text-muted mb-1">{{ c.student_count }}/{{ c.capacity }}</div>
+                  <div class="progress progress-sm"><div class="progress-bar" style="width: {{ [c.student_count / c.capacity * 100, 100] | min }}%"></div></div>
+                </td>
+                <td>{{ status_badge(c.status) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">Newest users <a href="{{ url_for('users.index') }}" class="small">Manage users <i class="bi bi-arrow-right"></i></a></div>
+      {% for u in recent_users %}
+        <a class="list-item d-flex align-items-center gap-3" href="{{ url_for('users.show', user_id=u.id) }}">
+          <span class="avatar avatar-c{{ u.id % 6 }}">{{ u.name[:1] }}</span>
+          <div class="flex-grow-1"><div class="fw-semibold text-ink">{{ u.name }}</div><div class="small text-muted">{{ u.email }}</div></div>
+          <div class="text-end">{{ role_badge(u.role) }}<div class="small text-muted mt-1">{{ u.created_at | date }}</div></div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">Announcements <a href="{{ url_for('announcements.create') }}" class="small"><i class="bi bi-plus-lg"></i> Post</a></div>
+      {% include 'partials/announcement_list.html' %}
+    </div>
+  </div>
+</div>
+{% endblock %}

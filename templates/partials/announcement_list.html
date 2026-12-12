@@ -1,0 +1,22 @@
+{# A list of announcements. Needs `announcements`. #}
+{% if announcements %}
+  {% for a in announcements %}
+    <div class="list-item">
+      <div class="d-flex gap-3">
+        <span class="list-icon {{ 'soft-rose' if a.pinned else ('soft-indigo' if a.course_code else 'soft-violet') }}">
+          <i class="bi bi-{{ 'pin-angle-fill' if a.pinned else 'megaphone' }}"></i>
+        </span>
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex justify-content-between gap-2">
+            <div class="fw-semibold text-ink">{{ a.title }}</div>
+            <span class="badge {{ 'badge-soft-secondary' if a.course_code else 'badge-soft-violet' }} align-self-start text-nowrap">{{ a.course_code or 'General' }}</span>
+          </div>
+          <div class="small text-muted mb-1">{{ a.author_name }} · {{ a.created_at | datetime }}</div>
+          <div class="prewrap small text-secondary">{{ a.body | truncate(180) }}</div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="empty-state"><span class="empty-icon"><i class="bi bi-megaphone"></i></span><div class="empty-title">No announcements yet</div></div>
+{% endif %}

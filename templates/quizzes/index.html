@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.code }} · Quizzes{% endblock %}
+
+{% block content %}
+{% include 'partials/course_header.html' %}
+
+{% if access.can_manage %}
+  <div class="text-end mb-3">
+    <a href="{{ url_for('quizzes.create', course_id=course.id) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New quiz</a>
+  </div>
+{% endif %}
+
+<div class="card table-card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>Quiz</th><th>Questions</th><th>Time limit</th><th>Closes</th>
+          {% if access.can_manage %}<th>Status</th><th>Attempts</th><th>Average</th>{% else %}<th>Result</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for q in quizzes %}
+          <tr>
+            <td><a href="{{ url_for('quizzes.show', course_id=course.id, quiz_id=q.id) }}" class="fw-semibold">{{ q.title }}</a></td>
+            <td>{{ q.question_count }}</td>
+            <td>{{ q.time_limit ~ ' min' if q.time_limit else 'None' }}</td>
+            <td class="small">{{ q.due_date | datetime if q.due_date else 'No closing date' }}</td>
+            {% if access.can_manage %}
+              <td>
+                <span class="badge badge-soft-{{ 'success' if q.published else 'secondary' }}">{{ 'Published' if q.published else 'Draft' }}</span>
+                {% if q.results_released %}<span class="badge badge-soft-info">Results out</span>{% endif %}
+              </td>
+              <td>{{ q.attempt_count }}</td>
+              <td>{{ q.average ~ '%' if q.average is not none else '—' }}</td>
+            {% else %}
+              <td>
+                {% if q.attempt_id %}
+                  {% if q.results_released %}<strong>{{ q.score | number }} / {{ q.total_points | number }}</strong>
+                  {% else %}<span class="badge badge-soft-primary">Submitted</span>{% endif %}
+                {% elif q.is_open %}
+                  <a href="{{ url_for('quizzes.show', course_id=course.id, quiz_id=q.id) }}" class="btn btn-sm btn-primary">Take quiz</a>
+                {% else %}<span class="badge badge-soft-secondary">Closed</span>{% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% else %}
+          <tr><td colspan="7"><div class="empty-state"><span class="empty-icon"><i class="bi bi-patch-question"></i></span><div class="empty-title">No quizzes yet.</div></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
